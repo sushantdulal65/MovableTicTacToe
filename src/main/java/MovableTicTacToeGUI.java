@@ -19,13 +19,12 @@ public class MovableTicTacToeGUI extends Application {
     public void start(Stage primaryStage)
     {
         int wid=300,hei = 300;
-        Line line1 = new Line(125,10,125,290);
-        Line line2 = new Line(175,10,175,290);
-        Line line3 = new Line(10,125,290,125);
-        Line line4 = new Line(10,175,290,175);
-        Rectangle rect = new Rectangle(60,70,250,60);
-        rect.setStroke(Color.RED);
-        rect.setStrokeWidth(2);
+        Line line1 = new Line(100,0,100,300);
+        Line line2 = new Line(200,0,200,300);
+        Line line3 = new Line(0,100,300,100);
+        Line line4 = new Line(0,200,300,200);
+        Rectangle rect = new Rectangle(0,0,300,300);
+        rect.setStroke(Color.BLACK);
         rect.setFill(null);
         Group root = new Group(line1,line2,line3,line4,rect);
         Scene scene = new Scene(root, wid,hei, Color.SNOW);
@@ -35,22 +34,27 @@ public class MovableTicTacToeGUI extends Application {
         System.out.println(activeKeys);
 
         final int SPEED = 2;
+        final int BOARD_SIZE = 300;
 
         AnimationTimer gameLoop = new AnimationTimer() {
             @Override
             public void handle(long now) {
-                if (activeKeys.contains(KeyCode.UP)) {
-                    root.setTranslateY(root.getTranslateY() - SPEED);
-                }
-                if (activeKeys.contains(KeyCode.DOWN)) {
-                    root.setTranslateY(root.getTranslateY() + SPEED);
-                }
-                if (activeKeys.contains(KeyCode.LEFT)) {
-                    root.setTranslateX(root.getTranslateX() - SPEED);
-                }
-                if (activeKeys.contains(KeyCode.RIGHT)) {
-                    root.setTranslateX(root.getTranslateX() + SPEED);
-                }
+                double x = root.getTranslateX();
+                double y = root.getTranslateY();
+
+                if (activeKeys.contains(KeyCode.UP))    y -= SPEED;
+                if (activeKeys.contains(KeyCode.DOWN))  y += SPEED;
+                if (activeKeys.contains(KeyCode.LEFT))  x -= SPEED;
+                if (activeKeys.contains(KeyCode.RIGHT)) x += SPEED;
+
+                // Clamp so the board stays inside the scene
+                double maxX = scene.getWidth()  - BOARD_SIZE;
+                double maxY = scene.getHeight() - BOARD_SIZE;
+                x = Math.max(0, Math.min(x, maxX));
+                y = Math.max(0, Math.min(y, maxY));
+
+                root.setTranslateX(x);
+                root.setTranslateY(y);
             }
         };
         gameLoop.start();
