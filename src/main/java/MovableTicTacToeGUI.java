@@ -1,40 +1,215 @@
+// Author: Sushant, Catherine
+// Movable Tic Tac Toe with a twist (JavaFX)
+//
+// Both players use the MOUSE and take turns: Player 1 = X, Player 2 = O.
+// THE TWIST: clicking OUTSIDE the board loses your turn!
+// Arrow keys move the board | R restarts
+// Background: light red = X's turn, light blue = O's turn.
+
+import javafx.animation.AnimationTimer;
 import javafx.application.Application;
 import javafx.scene.Group;
+import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.input.KeyCode;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.Circle;
 import javafx.scene.shape.Line;
 import javafx.scene.shape.Rectangle;
 import javafx.stage.Stage;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import java.awt.event.KeyAdapter;
-import java.awt.event.KeyEvent;
+
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
-import javafx.scene.input.KeyCode;
-import javafx.animation.AnimationTimer;
 
 public class MovableTicTacToeGUI extends Application {
+
+    private static final int CELL = 100;
+    private static final int BOARD_SIZE = 300;
+    private static final int SPEED = 5;
+
+    private static final Color X_TINT = Color.web("#ffd6d6");   // light red
+    private static final Color O_TINT = Color.web("#d6e4ff");   // light blue
+    private static final Color NEUTRAL = Color.SNOW;
+
     private final Set<KeyCode> activeKeys = new HashSet<>();
-    public void start(Stage primaryStage)
-    {
-        int wid=300,hei = 300;
-        Line line1 = new Line(100,0,100,300);
-        Line line2 = new Line(200,0,200,300);
-        Line line3 = new Line(0,100,300,100);
-        Line line4 = new Line(0,200,300,200);
-        Rectangle rect = new Rectangle(0,0,300,300);
+
+    // 0 = empty, 1 = Player 1 (X), 2 = Player 2 (O)
+    private final int[] board = new int[9];
+
+    private final int[][] winCom = {
+            {0, 1, 2}, {3, 4, 5}, {6, 7, 8},
+            {0, 3, 6}, {1, 4, 7}, {2, 5, 8},
+            {0, 4, 8}, {2, 4, 6}
+    };
+
+    private int turn = 1;
+    private boolean gameOver = false;
+
+    private Stage stage;
+    private Scene scene;
+    private final Group marksLayer = new Group();
+
+    // ---------- Drawing helpers ----------
+
+    private Group createCross(int col, int row) {
+        double left = col * CELL;
+        double top = row * CELL;
+        Line a = new Line(left + 25, top + 25, left + 75, top + 75);
+        Line b = new Line(left + 75, top + 25, left + 25, top + 75);
+        a.setStroke(Color.BLACK);
+        b.setStroke(Color.BLACK);
+        a.setStrokeWidth(4);
+        b.setStrokeWidth(4);
+        return new Group(a, b);
+    }
+
+    private Circle createCircle(int col, int row) {
+        Circle c = new Circle(col * CELL + 50, row * CELL + 50, 25);
+        c.setFill(null);
+        c.setStroke(Color.BLACK);
+        c.setStrokeWidth(4);
+        return c;
+    }
+
+    private void drawWinLine(int first, int last) {
+        Line line = new Line((first % 3) * CELL + 50, (first / 3) * CELL + 50,
+                (last % 3) * CELL + 50, (last / 3) * CELL + 50);
+        line.setStroke(Color.RED);
+        line.setStrokeWidth(5);
+        marksLayer.getChildren().add(line);
+    }
+
+    // ---------- Status helpers ----------
+
+    private String playerName(int p) {
+        return p == 1 ? "Player 1 (X)" : "Player 2 (O)";
+    }
+
+    private void updateTitle(String text) {
+        stage.setTitle("Tic Tac Toe - " + text);
+    }
+
+    // red tint on X's turn, blue tint on O's turn, neutral when the game is over
+    private void updateBackground() {
+        if (gameOver) scene.setFill(NEUTRAL);
+        else scene.setFill(turn == 1 ? X_TINT : O_TINT);
+    }
+
+    // ---------- Game logic ----------
+
+    private int[] findWin() {
+        for (int[] w : winCom) {
+            if (board[w[0]] != 0
+                    && board[w[0]] == board[w[1]]
+                    && board[w[0]] == board[w[2]]) {
+                return w;
+            }
+        }
+        return null;
+    }
+
+    private boolean isDraw() {
+        for (int v : board) {
+            if (v == 0) return false;
+        }
+        return true;
+    }
+
+    // Places the current player's mark at index (0-8) and handles win / draw / turn change.
+    // Callers must already have checked that the cell is empty.
+    private void makeMove(int index) {
+        int col = index % 3;
+        int row = index / 3;
+
+        board[index] = turn;
+        Node mark = (turn == 1) ? createCross(col, row) : createCircle(col, row);
+        marksLayer.getChildren().add(mark);
+
+        // win check BEFORE the turn flips, so "turn" is still the player who just moved
+        int[] win = findWin();
+        if (win != null) {
+            drawWinLine(win[0], win[2]);
+            gameOver = true;
+            updateBackground();
+            updateTitle(playerName(turn) + " wins! Press R to restart");
+            return;
+        }
+
+        if (isDraw()) {
+            gameOver = true;
+            updateBackground();
+            updateTitle("Draw! Press R to restart");
+            return;
+        }
+
+        turn = turn % 2 + 1;
+        updateBackground();
+        updateTitle(playerName(turn) + " turn");
+    }
+
+    // Mouse is used by BOTH players: it acts for whoever's turn it is
+    private void handleMouse(double boardX, double boardY) {
+        if (gameOver) return;
+
+        boolean outside = boardX < 0 || boardX >= BOARD_SIZE || boardY < 0 || boardY >= BOARD_SIZE;
+        if (outside) {
+            // THE TWIST: clicking outside the board forfeits the turn
+            int loser = turn;
+            turn = turn % 2 + 1;
+            updateBackground();
+            updateTitle(playerName(loser) + " clicked outside - turn lost! " + playerName(turn) + " turn");
+            return;
+        }
+
+        int index = (int) (boardY / CELL) * 3 + (int) (boardX / CELL);
+        if (board[index] != 0) {
+            updateTitle("Square already taken! " + playerName(turn) + " go again");
+            return;
+        }
+        makeMove(index);
+    }
+
+    private void resetGame() {
+        Arrays.fill(board, 0);
+        marksLayer.getChildren().clear();
+        turn = 1;
+        gameOver = false;
+        updateBackground();
+        updateTitle(playerName(turn) + " turn");
+    }
+
+    // ---------- JavaFX setup ----------
+
+    @Override
+    public void start(Stage primaryStage) {
+        stage = primaryStage;
+
+        Line line1 = new Line(100, 0, 100, 300);
+        Line line2 = new Line(200, 0, 200, 300);
+        Line line3 = new Line(0, 100, 300, 100);
+        Line line4 = new Line(0, 200, 300, 200);
+        Rectangle rect = new Rectangle(0, 0, BOARD_SIZE, BOARD_SIZE);
         rect.setStroke(Color.BLACK);
         rect.setFill(null);
-        Group root = new Group(line1,line2,line3,line4,rect);
-        Scene scene = new Scene(root, wid,hei, Color.SNOW);
 
-        scene.setOnKeyPressed(event -> activeKeys.add(event.getCode()));
+        Group root = new Group(line1, line2, line3, line4, rect, marksLayer);
+        scene = new Scene(root, BOARD_SIZE, BOARD_SIZE, NEUTRAL);
+
+        scene.setOnKeyPressed(event -> {
+            KeyCode code = event.getCode();
+            activeKeys.add(code);
+            if (code == KeyCode.R) {
+                resetGame();
+            }
+        });
         scene.setOnKeyReleased(event -> activeKeys.remove(event.getCode()));
-        System.out.println(activeKeys);
 
-        final int SPEED = 2;
-        final int BOARD_SIZE = 300;
+        scene.setOnMouseClicked(event -> {
+            double boardX = event.getX() - root.getTranslateX();
+            double boardY = event.getY() - root.getTranslateY();
+            handleMouse(boardX, boardY);
+        });
 
         AnimationTimer gameLoop = new AnimationTimer() {
             @Override
@@ -42,13 +217,12 @@ public class MovableTicTacToeGUI extends Application {
                 double x = root.getTranslateX();
                 double y = root.getTranslateY();
 
-                if (activeKeys.contains(KeyCode.UP))    y -= SPEED;
-                if (activeKeys.contains(KeyCode.DOWN))  y += SPEED;
-                if (activeKeys.contains(KeyCode.LEFT))  x -= SPEED;
-                if (activeKeys.contains(KeyCode.RIGHT)) x += SPEED;
+                if (activeKeys.contains(KeyCode.UP) || activeKeys.contains(KeyCode.W)) y -= SPEED;
+                if (activeKeys.contains(KeyCode.DOWN) || activeKeys.contains(KeyCode.S)) y += SPEED;
+                if (activeKeys.contains(KeyCode.LEFT) || activeKeys.contains(KeyCode.A)) x -= SPEED;
+                if (activeKeys.contains(KeyCode.RIGHT) || activeKeys.contains(KeyCode.D)) x += SPEED;
 
-                // Clamp so the board stays inside the scene
-                double maxX = scene.getWidth()  - BOARD_SIZE;
+                double maxX = scene.getWidth() - BOARD_SIZE;
                 double maxY = scene.getHeight() - BOARD_SIZE;
                 x = Math.max(0, Math.min(x, maxX));
                 y = Math.max(0, Math.min(y, maxY));
@@ -59,10 +233,13 @@ public class MovableTicTacToeGUI extends Application {
         };
         gameLoop.start();
 
-
-        primaryStage.setTitle("Tic Tac Toe");
         primaryStage.setScene(scene);
         primaryStage.setMaximized(true);
+        resetGame();
         primaryStage.show();
+    }
+
+    public static void main(String[] args) {
+        launch(args);
     }
 }
