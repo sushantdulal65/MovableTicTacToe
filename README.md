@@ -1,2 +1,3 @@
 # MovableTicTacToe
-A project for OOP class. This app will allow normal tic tac toe game with a twist. One player will be willing to put his circle or x-mark into a grid, while the other player uses arrow key to move the grid.
+
+Interactive JavaFX Tic-Tac-Toe game featuring real-time keyboard and mouse controls, turn management, and automated win/draw detection.
