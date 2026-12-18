@@ -3,25 +3,43 @@
 An interactive twist on classic Tic-Tac-Toe built with **Java** and **JavaFX**. Players place marks and navigate the board using real-time keyboard and mouse controls, with automated turn tracking, win detection, and draw conditions.
 
 ## Features
-- **GUI Gameplay:** Built with JavaFX for responsive board updates and visual feedback.
-- **Keyboard & Mouse Controls:** Supports both mouse clicks and keyboard movement (WASD / Arrow keys).
-- **Game Logic:** Manages player turns, validates moves, and detects win/draw states using a 9-element board representation.
-- **Collaborative Build:** Developed as a team project for CS-3360 (Object-Oriented Programming) at Troy University.
+
+- **JavaFX GUI:** Responsive desktop interface built with JavaFX.
+- **Keyboard & Mouse Controls:** Supports mouse clicks and keyboard movement.
+- **Game Logic:** Manages player turns, win detection, and draw conditions.
+- **Collaborative Project:** Built as a team project for CS-3360 (Object-Oriented Programming) at Troy University.
 
 ## Tech Stack
+
 - **Language:** Java
 - **UI Framework:** JavaFX
-- **Build Tool:** Maven
 
-## Getting Started
+## Prerequisites
 
-### Prerequisites
-- JDK installed (e.g., JDK 21+ / 25)
-- Maven (or an IDE like IntelliJ IDEA)
+- **JDK** installed (JDK 21 or newer recommended)
+- **JavaFX SDK** downloaded and extracted locally
 
-### Run Locally
+## How to Run Locally (Windows)
+
 1. Clone the repository:
-   ```bash
-   git clone [https://github.com/sushantdulal65/MovableTicTacToe.git](https://github.com/sushantdulal65/MovableTicTacToe.git)
+  
+   ```cmd
+   git clone https://github.com/sushantdulal65/MovableTicTacToe.git
    cd MovableTicTacToe
    ```
+
+2. Compile the Java file (replace the path with your local JavaFX SDK `lib` folder):
+  
+   ```cmd
+   javac --module-path "C:\path\to\javafx-sdk\lib" --add-modules javafx.controls MovableTicTacToeGUI.java
+   ```
+
+3. Run the application:
+
+   ```cmd
+   java --module-path "C:\path\to\javafx-sdk\lib" --add-modules javafx.controls MovableTicTacToeGUI
+   ```
+
+## Files
+
+- `MovableTicTacToeGUI.java` — Complete JavaFX GUI and game logic
